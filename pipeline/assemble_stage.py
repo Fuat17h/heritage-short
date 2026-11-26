@@ -1,5 +1,4 @@
 # FFmpeg cuts, ducking, subtitles, loudness (-14 LUFS), end card, 9:16 & 16:9
-
 import subprocess
 import time
 from pathlib import Path
@@ -45,7 +44,9 @@ def create_end_card(out_mp4: Path, width: int, height: int, duration: float = 3.
         "-vf", drawtext, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
         str(out_mp4),
     ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"FFmpeg end card failed:\n{res.stderr}")
 
 
 def run_radio_cut(music_path: Path) -> Path:
@@ -55,43 +56,55 @@ def run_radio_cut(music_path: Path) -> Path:
     nar_parts = []
     for idx, shot in enumerate(sb["shots"]):
         wav = NAR_DIR / f"{shot['id']}.wav"
+        if not wav.exists() or wav.stat().st_size == 0:
+            raise RuntimeError(f"Missing or empty narration file: {wav}")
+
         pad_wav = FINAL_DIR / f"radio_pad_{idx}.wav"
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(wav), "-af", f"apad=whole_dur={shot['duration_sec']}", "-c:a", "pcm_s16le", str(pad_wav)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        res = subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(wav),
+                "-af", f"aformat=sample_fmts=s16:sample_rates=48000:channel_layouts=stereo,apad=whole_dur={shot['duration_sec']}",
+                "-c:a", "pcm_s16le", str(pad_wav),
+            ],
+            capture_output=True, text=True,
         )
+        if res.returncode != 0 or not pad_wav.exists() or pad_wav.stat().st_size == 0:
+            raise RuntimeError(f"FFmpeg pad failed on {wav}:\n{res.stderr}")
         nar_parts.append(f"file '{pad_wav.resolve()}'")
 
     nar_list = FINAL_DIR / "radio_concat.txt"
     nar_list.write_text("\n".join(nar_parts), encoding="utf-8")
     nar_merged = FINAL_DIR / "radio_merged.wav"
-    subprocess.run(
+    res = subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(nar_list), "-c:a", "pcm_s16le", str(nar_merged)],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        capture_output=True, text=True,
     )
+    if res.returncode != 0 or not nar_merged.exists() or nar_merged.stat().st_size == 0:
+        raise RuntimeError(f"FFmpeg concat failed:\n{res.stderr}")
 
     total_dur = sum(s["duration_sec"] for s in sb["shots"])
     out_radio = FINAL_DIR / "radio_cut.mp4"
     t0 = time.perf_counter()
     fc = (
-        f"[1:a]volume=1.0[voice];"
-        f"[2:a]aloop=loop=-1:size=2e+09,atrim=0:{total_dur},volume=0.25[bg];"
-        f"[bg][voice]sidechaincompress=threshold=0.02:ratio=6:attack=300:release=1500[ducked];"
-        f"[ducked][voice]amix=inputs=2:duration=first[mix]"
+        f"[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=1.0,asplit=2[v1][v2];"
+        f"[2:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,aloop=loop=-1:size=2097152,atrim=0:{total_dur},asetpts=PTS-STARTPTS,volume=0.25[bg];"
+        f"[bg][v1]sidechaincompress=threshold=0.02:ratio=6:attack=300:release=1500[ducked];"
+        f"[ducked][v2]amix=inputs=2:duration=first[mix]"
     )
-    subprocess.run(
-        [
-            "ffmpeg", "-y",
-            "-f", "lavfi", "-i", f"color=c=black:s=1280x720:d={total_dur}:r=24",
-            "-i", str(nar_merged),
-            "-i", str(music_path),
-            "-filter_complex", fc,
-            "-map", "0:v", "-map", "[mix]",
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
-            str(out_radio),
-        ],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", f"color=c=black:s=1280x720:d={total_dur}:r=24",
+        "-i", str(nar_merged),
+        "-i", str(music_path),
+        "-filter_complex", fc,
+        "-map", "0:v", "-map", "[mix]",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+        str(out_radio),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"FFmpeg radio_cut failed:\n{res.stderr}")
+
     log_model_call(
         stage="assemble",
         model="ffmpeg-radio-cut",
@@ -117,28 +130,38 @@ def run_final_exports(music_path: Path) -> None:
         encoding="utf-8",
     )
     raw_video = FINAL_DIR / "raw_shots.mp4"
-    subprocess.run(
+    res = subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(clips_txt), "-c", "copy", str(raw_video)],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        capture_output=True, text=True,
     )
+    if res.returncode != 0:
+        raise RuntimeError(f"FFmpeg clips concat failed:\n{res.stderr}")
 
     nar_parts = []
     for idx, shot in enumerate(sb["shots"]):
         wav = NAR_DIR / f"{shot['id']}.wav"
         pad_wav = FINAL_DIR / f"pad_{idx}.wav"
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(wav), "-af", f"apad=whole_dur={shot['duration_sec']}", "-c:a", "pcm_s16le", str(pad_wav)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        res = subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(wav),
+                "-af", f"aformat=sample_fmts=s16:sample_rates=48000:channel_layouts=stereo,apad=whole_dur={shot['duration_sec']}",
+                "-c:a", "pcm_s16le", str(pad_wav),
+            ],
+            capture_output=True, text=True,
         )
+        if res.returncode != 0:
+            raise RuntimeError(f"FFmpeg narration pad failed on {wav}:\n{res.stderr}")
         nar_parts.append(f"file '{pad_wav.resolve()}'")
 
     nar_concat = FINAL_DIR / "nar_aligned.txt"
     nar_concat.write_text("\n".join(nar_parts), encoding="utf-8")
     nar_track = FINAL_DIR / "nar_track.wav"
-    subprocess.run(
+    res = subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(nar_concat), "-c:a", "pcm_s16le", str(nar_track)],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        capture_output=True, text=True,
     )
+    if res.returncode != 0:
+        raise RuntimeError(f"FFmpeg narration merge failed:\n{res.stderr}")
 
     total_dur = sum(s["duration_sec"] for s in sb["shots"])
     end_16x9 = FINAL_DIR / "end_16x9.mp4"
@@ -146,7 +169,6 @@ def run_final_exports(music_path: Path) -> None:
     create_end_card(end_16x9, 1280, 720, 3.0)
     create_end_card(end_9x16, 720, 1280, 3.0)
 
-    # Escape Windows/POSIX path for FFmpeg subtitles filter
     srt_escaped = str(srt_path.resolve()).replace("\\", "/").replace(":", "\\:")
 
     configs = [
@@ -160,12 +182,12 @@ def run_final_exports(music_path: Path) -> None:
         fc = (
             f"[0:v]{crop_filter},"
             f"subtitles='{srt_escaped}':force_style='FontName=Arial,{sub_style},PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2'[v_base];"
-            f"[1:a]volume=1.0[voice];"
-            f"[2:a]aloop=loop=-1:size=2e+09,atrim=0:{total_dur},volume=0.25[bg];"
+            f"[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=1.0[voice];"
+            f"[2:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,aloop=loop=-1:size=2097152,atrim=0:{total_dur},asetpts=PTS-STARTPTS,volume=0.25[bg];"
             f"[bg][voice]sidechaincompress=threshold=0.02:ratio=6:attack=300:release=1500[ducked];"
             f"[ducked][voice]amix=inputs=2:duration=first,loudnorm=I=-14:TP=-1.0:LRA=11[a_out]"
         )
-        subprocess.run(
+        res = subprocess.run(
             [
                 "ffmpeg", "-y",
                 "-i", str(raw_video),
@@ -176,16 +198,21 @@ def run_final_exports(music_path: Path) -> None:
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                 str(body_mp4),
             ],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            capture_output=True, text=True,
         )
+        if res.returncode != 0:
+            raise RuntimeError(f"FFmpeg {label} export failed:\n{res.stderr}")
 
         concat_list = FINAL_DIR / f"final_concat_{label}.txt"
         concat_list.write_text(f"file '{body_mp4.resolve()}'\nfile '{end_card.resolve()}'\n", encoding="utf-8")
         out_final = FINAL_DIR / f"film_{label}.mp4"
-        subprocess.run(
+        res = subprocess.run(
             ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(out_final)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            capture_output=True, text=True,
         )
+        if res.returncode != 0:
+            raise RuntimeError(f"FFmpeg {label} end-card concat failed:\n{res.stderr}")
+
         log_model_call(
             stage="assemble",
             model="ffmpeg-final-export",

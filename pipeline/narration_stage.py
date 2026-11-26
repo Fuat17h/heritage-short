@@ -1,12 +1,12 @@
 # Gemini 3.8 Flash TTS per shot
 
+import base64
 import os
 import time
 import wave
 from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
 from pipeline.common import OUTPUTS_DIR, compute_hash, load_and_validate_storyboard, log_model_call, run_with_retry
 
 load_dotenv()
@@ -22,19 +22,44 @@ def save_pcm_as_wav(pcm_bytes: bytes, wav_path: Path, sample_rate: int = 24000) 
         wf.writeframes(pcm_bytes)
 
 
+def extract_audio_bytes(interaction) -> bytes:
+    # Handle SDK convenience property or raw output blocks depending on SDK version
+    if getattr(interaction, "output_audio", None) and getattr(interaction.output_audio, "data", None):
+        data = interaction.output_audio.data
+        return base64.b64decode(data) if isinstance(data, str) else bytes(data)
+
+    for step in getattr(interaction, "steps", []) or []:
+        for item in getattr(step, "content", []) or []:
+            if getattr(item, "type", None) == "audio" and getattr(item, "data", None):
+                d = item.data
+                return base64.b64decode(d) if isinstance(d, str) else bytes(d)
+
+    for out in getattr(interaction, "outputs", []) or []:
+        if getattr(out, "type", None) == "audio" and getattr(out, "data", None):
+            d = out.data
+            return base64.b64decode(d) if isinstance(d, str) else bytes(d)
+
+    raise RuntimeError(f"No audio payload found in interaction response: {interaction}")
+
+
 def run_narration(voice_name: str = "Aoede", model_name: str = "gemini-3.8-flash-tts") -> None:
     sb = load_and_validate_storyboard()
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options={"api_version": "v1beta"},
+    )
     NAR_DIR.mkdir(parents=True, exist_ok=True)
     lang = sb["narration_language"]  # "am"
 
     for shot in sb["shots"]:
+        style = shot.get("narration_style", "warm, calm, unhurried")
         payload = {
+            "api": "interactions_v1beta",
             "model": model_name,
             "voice": voice_name,
             "language": lang,
             "text": shot["narration_am"],
-            "style": shot.get("narration_style", "warm, calm, unhurried"),
+            "style": style,
         }
         h = compute_hash(payload)
         out_wav = NAR_DIR / f"{shot['id']}_{h}.wav"
@@ -44,36 +69,46 @@ def run_narration(voice_name: str = "Aoede", model_name: str = "gemini-3.8-flash
             latest_link.write_bytes(out_wav.read_bytes())
             continue
 
-        prompt_text = (
-            f"Read the following Amharic narration naturally with a {payload['style']} tone. "
-            f"Do not translate or add extra words:\n{payload['text']}"
-        )
+        content_item = {
+            "type": "text",
+            "text": shot["narration_am"],
+            "annotations": [
+                {
+                    "type": "speech_metadata",
+                    "style": f"{style}, speaking natural Amharic",
+                }
+            ],
+        }
+
         t0 = time.perf_counter()
 
         def _call():
-            return client.models.generate_content(
+            return client.interactions.create(
                 model=model_name,
-                contents=prompt_text,
-                config=types.GenerateContentConfig(
-                    response_modalities=["AUDIO"],
-                    speech_config=types.SpeechConfig(
-                        voice_config=types.VoiceConfig(
-                            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
-                        )
-                    ),
-                ),
+                input=[
+                    {
+                        "type": "user_input",
+                        "content": [content_item],
+                    }
+                ],
+                response_format={"type": "audio"},
+                generation_config={
+                    "speech_config": [
+                        {"voice": voice_name},
+                    ]
+                },
             )
 
-        resp = run_with_retry(_call)
+        interaction = run_with_retry(_call)
         latency = time.perf_counter() - t0
-        pcm_data = resp.candidates[0].content.parts[0].inline_data.data
-        save_pcm_as_wav(pcm_data, out_wav)
+        pcm_bytes = extract_audio_bytes(interaction)
+        save_pcm_as_wav(pcm_bytes, out_wav)
         latest_link.write_bytes(out_wav.read_bytes())
 
         log_model_call(
             stage="narration",
             model=model_name,
-            provider="gemini_api",
+            provider="gemini_interactions_api",
             params={"shot_id": shot["id"], "voice": voice_name, "language": lang, "hash": h},
             seed=None,
             latency_sec=latency,

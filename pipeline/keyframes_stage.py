@@ -11,24 +11,94 @@ load_dotenv()
 KF_DIR = OUTPUTS_DIR / "keyframes"
 
 
-def generate_cf_image(prompt: str, seed: int, model: str = "@cf/black-forest-labs/flux-1-schnell") -> tuple[bytes, float]:
-    account_id = os.environ["CLOUDFLARE_ACCOUNT_ID"]
-    token = os.environ["CLOUDFLARE_API_TOKEN"]
-    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
-    headers = {"Authorization": f"Bearer {token}"}
-    body = {"prompt": prompt, "seed": seed}
+
+def generate_cf_image(
+    prompt: str,
+    seed: int,
+    model: str = "@cf/black-forest-labs/flux-1-schnell"
+) -> tuple[bytes, float]:
+
+    account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+
+    if not account_id or not token:
+        raise ValueError(
+            "Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN"
+        )
+
+    if not prompt or not prompt.strip():
+        raise ValueError("Image prompt cannot be empty.")
+
+    if len(prompt) > 2048:
+        raise ValueError(
+            f"FLUX prompt exceeds 2048 characters. "
+            f"Current length: {len(prompt)}"
+        )
+
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{account_id}/ai/run/{model}"
+    )
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    # FLUX.1 schnell supports prompt and steps.
+    # Seed is retained in the pipeline for logging and hashing.
+    body = {
+        "prompt": prompt,
+        "steps": 4
+    }
 
     t0 = time.perf_counter()
+
     def _post():
-        r = requests.post(url, headers=headers, json=body, timeout=120)
-        r.raise_for_status()
-        data = r.json()
-        import base64
-        b64_img = data["result"]["image"]
-        return base64.b64decode(b64_img)
+        r = requests.post(
+            url,
+            headers=headers,
+            json=body,
+            timeout=120
+        )
+
+        if not r.ok:
+            try:
+                error_details = r.json()
+            except ValueError:
+                error_details = r.text
+
+            raise RuntimeError(
+                f"Cloudflare AI failed!\n"
+                f"HTTP Status: {r.status_code}\n"
+                f"Error Details: {error_details}\n"
+                f"Prompt Length: {len(prompt)}"
+            )
+
+        try:
+            data = r.json()
+            image_base64 = data["result"]["image"]
+
+            import base64
+            img_bytes = base64.b64decode(
+                image_base64,
+                validate=True
+            )
+
+            if not img_bytes:
+                raise ValueError("Cloudflare returned an empty image.")
+
+            return img_bytes
+
+        except (ValueError, KeyError, TypeError) as exc:
+            raise RuntimeError(
+                f"Invalid Cloudflare image response: {r.text[:1000]}"
+            ) from exc
 
     img_bytes = run_with_retry(_post)
+
     return img_bytes, time.perf_counter() - t0
+
 
 
 def run_keyframes(model: str = "@cf/black-forest-labs/flux-1-schnell") -> None:
