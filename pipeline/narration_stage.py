@@ -26,13 +26,14 @@ def run_narration(voice_name: str = "Aoede", model_name: str = "gemini-3.8-flash
     sb = load_and_validate_storyboard()
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     NAR_DIR.mkdir(parents=True, exist_ok=True)
+    lang = sb["narration_language"]  # "am"
 
     for shot in sb["shots"]:
         payload = {
             "model": model_name,
             "voice": voice_name,
-            "language": sb["language"],
-            "text": shot["narration"],
+            "language": lang,
+            "text": shot["narration_am"],
             "style": shot.get("narration_style", "warm, calm, unhurried"),
         }
         h = compute_hash(payload)
@@ -43,13 +44,16 @@ def run_narration(voice_name: str = "Aoede", model_name: str = "gemini-3.8-flash
             latest_link.write_bytes(out_wav.read_bytes())
             continue
 
-        styled_text = f"Style: {payload['style']}. Speak in {payload['language']}: {payload['text']}"
+        prompt_text = (
+            f"Read the following Amharic narration naturally with a {payload['style']} tone. "
+            f"Do not translate or add extra words:\n{payload['text']}"
+        )
         t0 = time.perf_counter()
 
         def _call():
             return client.models.generate_content(
                 model=model_name,
-                contents=styled_text,
+                contents=prompt_text,
                 config=types.GenerateContentConfig(
                     response_modalities=["AUDIO"],
                     speech_config=types.SpeechConfig(
@@ -70,7 +74,7 @@ def run_narration(voice_name: str = "Aoede", model_name: str = "gemini-3.8-flash
             stage="narration",
             model=model_name,
             provider="gemini_api",
-            params={"voice": voice_name, "language": sb["language"], "hash": h},
+            params={"shot_id": shot["id"], "voice": voice_name, "language": lang, "hash": h},
             seed=None,
             latency_sec=latency,
             status="ok",

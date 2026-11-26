@@ -1,0 +1,156 @@
+{
+  "project_title": "The Dream That Waited",
+  "target_duration_sec": 72,
+  "narration_language": "am",
+  "subtitle_language": "en",
+  "style_block": "warm cinematic documentary film grain, golden hour natural sunlight, shallow depth of field, authentic Addis Ababa atmosphere, no text or watermarks",
+  "character_sheet": {
+    "id": "protagonist_ethiopian_man",
+    "description": "An Ethiopian man in his late twenties, short neatly faded haircut, warm determined eyes, wearing a crisp navy blue airline office button-up shirt in work scenes and a dark athletic jersey in football scenes",
+    "seed": 4201
+  },
+  "music_cues": [
+    {
+      "id": "heritage_uplift_score",
+      "start_sec": 0,
+      "end_sec": 75,
+      "caption": "warm emotional piano and soft acoustic strings underscore, gentle nostalgic opening building to hopeful inspiring pulse, subtle East African melodic warmth, instrumental only, no vocals",
+      "bpm": 76,
+      "key": "G major",
+      "instrumental": true,
+      "seed": 7701
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "order": 1,
+      "duration_sec": 7,
+      "reason": "Establish the childhood spark: discovering a football icon on a school exercise book in primary school.",
+      "narration_am": "ሁሉም ነገር የጀመረው የአሥር ዓመት ልጅ ሳለሁ፣ በደብተሬ ሽፋን ላይ የሮናልዶን ምስል ባየሁ ቀን ነበር።",
+      "subtitle_en": "It all started at age ten, when I saw\nRonaldo on my school notebook cover.",
+      "narration_style": "warm, nostalgic, gentle, unhurried",
+      "image_prompt": "Close-up of a ten-year-old Ethiopian schoolboy in a neat school uniform holding an exercise book with a footballer silhouette illustration at a wooden classroom desk, warm morning sunlight through the window",
+      "motion_prompt": "Slow gentle push-in toward the boy's amazed expression as morning dust motes drift in the light.",
+      "use_video": true,
+      "seed": 2001
+    },
+    {
+      "id": "shot_02",
+      "order": 2,
+      "duration_sec": 7,
+      "reason": "Show admiration turning into discipline and hard work during the 2008 era.",
+      "narration_am": "በሁለት ሺህ ስምንት ታላላቅ ድሎቹን ሳይ፣ ከችሎታው በላይ ጠንካራ ሥራው አርአያዬ ሆነ።",
+      "subtitle_en": "Watching his 2008 triumphs, his hard work\nbecame my true role model.",
+      "narration_style": "warm, admiring, steady",
+      "image_prompt": "Medium shot of the young Ethiopian boy practicing football footwork alone in a dusty sunlit courtyard at golden hour, determined focus",
+      "motion_prompt": "Smooth slow tracking movement as the boy taps the football with focused rhythm.",
+      "use_video": true,
+      "seed": 2002
+    },
+    {
+      "id": "shot_03",
+      "order": 3,
+      "duration_sec": 7,
+      "reason": "Introduce the family conflict between playing football and prioritizing school.",
+      "narration_am": "ቤተሰቦቼ ግን ትምህርቴን እንዳይጎዳ ስለፈሩ ከትምህርት በኋላ እንድጫወት አይፈቅዱም ነበር።",
+      "subtitle_en": "My family forbade after-school football,\nfearing it would hurt my studies.",
+      "narration_style": "soft, reflective, slightly bittersweet",
+      "image_prompt": "Medium shot of a worn leather football resting beside a neat stack of school textbooks near a wooden doorway in soft afternoon shadow",
+      "motion_prompt": "Very slow gentle pan from the football toward the stack of textbooks.",
+      "use_video": false,
+      "seed": 2003
+    },
+    {
+      "id": "shot_04",
+      "order": 4,
+      "duration_sec": 7,
+      "reason": "Show the protagonist choosing education and career, leaving childhood play behind.",
+      "narration_am": "ስለዚህ ኳስን ቀስ በቀስ ትቼ ትምህርቴን ጨረስኩ፤ የምመኘውን የአየር መንገድ ሥራም አገኘሁ።",
+      "subtitle_en": "So I set football aside, earned my degree,\nand landed my dream airline job.",
+      "narration_style": "calm, proud, measured",
+      "image_prompt": "Medium shot of an Ethiopian man in his late twenties in a crisp navy blue airline office shirt walking past a glass window overlooking airplanes on a sunlit tarmac",
+      "motion_prompt": "Gentle camera glide alongside him as he walks with calm confidence.",
+      "use_video": true,
+      "seed": 2004
+    },
+    {
+      "id": "shot_05",
+      "order": 5,
+      "duration_sec": 7,
+      "reason": "Create the inciting incident in adulthood: seeing colleagues play on a green pitch at work.",
+      "narration_am": "አንድ ቀን በሥራ ቦታ ባልደረቦቼ በሰፊ አረንጓዴ ሜዳ ሲጫወቱ አየሁ፤ ግን ሥራዬ ይቅደም ብዬ አለፍኩት።",
+      "subtitle_en": "One day I saw colleagues playing at work,\nbut told myself to focus on my career.",
+      "narration_style": "thoughtful, restrained",
+      "image_prompt": "Over-the-shoulder medium shot of the young Ethiopian man in a navy airline shirt watching colleagues play football on a lush green pitch in Addis Ababa at sunset",
+      "motion_prompt": "Subtle push-in as he watches the game with a quiet, wistful expression.",
+      "use_video": false,
+      "seed": 2005
+    },
+    {
+      "id": "shot_06",
+      "order": 6,
+      "duration_sec": 8,
+      "reason": "Visualize the turning-point dream of an older mentor still playing brilliantly.",
+      "narration_am": "በዚያኑ ሌሊት በሕልሜ ሮናልዶን በሃምሳ ዓመቱ እንኳ በሚያስደንቅ ብቃት ሲጫወት አየሁት።",
+      "subtitle_en": "That night I dreamed of Ronaldo at fifty,\nstill playing with breathtaking brilliance.",
+      "narration_style": "hushed, awe-struck, dreamlike",
+      "image_prompt": "Dreamlike wide-medium shot under warm stadium floodlights at twilight of an athletic fifty-year-old footballer with silver-streaked hair effortlessly controlling a glowing football on green grass",
+      "motion_prompt": "Slow cinematic orbit around the older footballer as evening mist catches the stadium lights.",
+      "use_video": true,
+      "seed": 2006
+    },
+    {
+      "id": "shot_07",
+      "order": 7,
+      "duration_sec": 8,
+      "reason": "Deliver the core spoken message from the dream: age is never a barrier.",
+      "narration_am": "ቀረብ ብሎም፦ በማንኛውም ጊዜ ምርጥ መሆን ትችላለህ፤ ዕድሜ አያግድህም፣ ለምትፈልገው ታገል አለኝ።",
+      "subtitle_en": "He told me: You can do your best anytime.\nAge is no barrier—fight for your dream.",
+      "narration_style": "clear, inspiring, resolute",
+      "image_prompt": "Medium close-up of the silver-haired fifty-year-old footballer smiling warmly and speaking words of encouragement under soft golden stadium rim light",
+      "motion_prompt": "Gentle push-in on his encouraging expression with subtle warm light shimmer.",
+      "use_video": true,
+      "seed": 2007
+    },
+    {
+      "id": "shot_08",
+      "order": 8,
+      "duration_sec": 7,
+      "reason": "Show the awakening and internal realization back in real life.",
+      "narration_am": "ስነቃ ሕልሙ ምልክት እንደሆነ ተረዳሁ፤ የምወደውን ነገር ችላ እንዳልኩት ገባኝ።",
+      "subtitle_en": "Waking up, I knew it was a sign—\nI had put aside something I still loved.",
+      "narration_style": "warm, awakened, earnest",
+      "image_prompt": "Medium close-up of the Ethiopian man in his late twenties sitting by his bedroom window at dawn, warm morning sunlight illuminating his face as he laces up football boots",
+      "motion_prompt": "Slow steady zoom toward his determined face in the dawn light.",
+      "use_video": false,
+      "seed": 2008
+    },
+    {
+      "id": "shot_09",
+      "order": 9,
+      "duration_sec": 7,
+      "reason": "Show his vision of becoming someone worth dreaming about and sharing his story.",
+      "narration_am": "ዓላማዬ እሱን መሆን ሳይሆን፣ ራሴን ታላቅ አድርጌ ታሪኬን ለሌሎች ማካፈል እንደሆነ አወቅሁ።",
+      "subtitle_en": "My dream wasn't to become him, but to become\nsomeone great and share my own story.",
+      "narration_style": "confident, uplifting, warm",
+      "image_prompt": "Medium shot of the Ethiopian man in a dark athletic jersey sitting in a warm sunlit studio chair smiling as he shares his story during an interview",
+      "motion_prompt": "Gentle slow camera push-in as he speaks with warmth and pride.",
+      "use_video": true,
+      "seed": 2009
+    },
+    {
+      "id": "shot_10",
+      "order": 10,
+      "duration_sec": 7,
+      "reason": "Close on the thematic takeaway: childhood dreams wait for you to return.",
+      "narration_am": "ምክንያቱም የልጅነት ሕልም አይጠፋም፤ ተመልሰህ እስክትመጣ ድረስ በትዕግሥት ይጠብቅሃል።",
+      "subtitle_en": "Because a childhood dream never disappears—\nit simply waits for you to come back.",
+      "narration_style": "warm, resonant, unhurried",
+      "image_prompt": "Wide shot of a football resting on lush green grass under warm golden sunset rays in Addis Ababa with soft lens flare",
+      "motion_prompt": "Slow gentle pull-back as golden light settles across the pitch.",
+      "use_video": false,
+      "seed": 2010
+    }
+  ]
+}

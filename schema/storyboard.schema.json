@@ -4,7 +4,8 @@
   "required": [
     "project_title",
     "target_duration_sec",
-    "language",
+    "narration_language",
+    "subtitle_language",
     "style_block",
     "character_sheet",
     "shots"
@@ -12,7 +13,8 @@
   "properties": {
     "project_title": { "type": "string", "minLength": 1 },
     "target_duration_sec": { "type": "number", "minimum": 60, "maximum": 90 },
-    "language": { "type": "string", "minLength": 2 },
+    "narration_language": { "type": "string", "minLength": 2 },
+    "subtitle_language": { "type": "string", "minLength": 2 },
     "style_block": { "type": "string", "minLength": 5 },
     "character_sheet": {
       "type": "object",
@@ -51,9 +53,11 @@
           "order",
           "duration_sec",
           "reason",
-          "narration",
+          "narration_am",
+          "subtitle_en",
           "image_prompt",
           "motion_prompt",
+          "use_video",
           "seed"
         ],
         "properties": {
@@ -61,7 +65,8 @@
           "order": { "type": "integer", "minimum": 1 },
           "duration_sec": { "type": "number", "minimum": 2, "maximum": 15 },
           "reason": { "type": "string", "minLength": 3 },
-          "narration": { "type": "string" },
+          "narration_am": { "type": "string", "minLength": 2 },
+          "subtitle_en": { "type": "string", "minLength": 2 },
           "narration_style": { "type": "string" },
           "image_prompt": { "type": "string" },
           "motion_prompt": { "type": "string" },
