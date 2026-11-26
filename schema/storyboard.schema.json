@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "project_title",
+    "target_duration_sec",
+    "language",
+    "style_block",
+    "character_sheet",
+    "shots"
+  ],
+  "properties": {
+    "project_title": { "type": "string", "minLength": 1 },
+    "target_duration_sec": { "type": "number", "minimum": 60, "maximum": 90 },
+    "language": { "type": "string", "minLength": 2 },
+    "style_block": { "type": "string", "minLength": 5 },
+    "character_sheet": {
+      "type": "object",
+      "required": ["id", "description", "seed"],
+      "properties": {
+        "id": { "type": "string" },
+        "description": { "type": "string" },
+        "seed": { "type": "integer" }
+      }
+    },
+    "music_cues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "start_sec", "end_sec", "caption", "seed"],
+        "properties": {
+          "id": { "type": "string" },
+          "start_sec": { "type": "number" },
+          "end_sec": { "type": "number" },
+          "caption": { "type": "string" },
+          "bpm": { "type": "integer" },
+          "key": { "type": "string" },
+          "instrumental": { "type": "boolean" },
+          "seed": { "type": "integer" }
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "order",
+          "duration_sec",
+          "reason",
+          "narration",
+          "image_prompt",
+          "motion_prompt",
+          "seed"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "order": { "type": "integer", "minimum": 1 },
+          "duration_sec": { "type": "number", "minimum": 2, "maximum": 15 },
+          "reason": { "type": "string", "minLength": 3 },
+          "narration": { "type": "string" },
+          "narration_style": { "type": "string" },
+          "image_prompt": { "type": "string" },
+          "motion_prompt": { "type": "string" },
+          "use_video": { "type": "boolean" },
+          "seed": { "type": "integer" }
+        }
+      }
+    }
+  }
+}
